@@ -77,6 +77,20 @@ CREATE TABLE IF NOT EXISTS feedback (
 
 CREATE INDEX IF NOT EXISTS idx_feedback_session ON feedback(session_id);
 
+-- 流水线阶段缓存表（中间产物持久化）
+CREATE TABLE IF NOT EXISTS pipeline_checkpoints (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id  TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    stage_name  TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    content_snapshot TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    expires_at  TEXT,
+    UNIQUE(session_id, stage_name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_checkpoint_session ON pipeline_checkpoints(session_id);
+
 -- 预置默认配置
 INSERT OR IGNORE INTO config (key, value) VALUES
     ('llm_provider', '"ollama"'),

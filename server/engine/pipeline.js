@@ -99,13 +99,31 @@ class PipelineEngine {
     return ctx;
   }
 
-  /** 执行单个阶段，独立降级 */
+  /** 执行单个阶段，独立降级 + 断点缓存 */
   async _executeStage(stage, ctx, groupLabel) {
     this.currentStage = stage.name;
 
     if (stage.condition && !stage.condition(ctx)) {
       logger.debug(`Pipeline: skip ${stage.name} (condition false)`);
       return null;
+    }
+
+    // 🔑 断点检查：如果 ctx 中已有该阶段的缓存结果，直接复用
+    const cacheKey = `_checkpoint_${stage.name}`;
+    if (ctx[cacheKey]) {
+      logger.info(`Pipeline: restore checkpoint "${stage.name}"`);
+      const cached = ctx[cacheKey];
+      this._emit('status', {
+        stage: stage.name,
+        label: stage.label || stage.name,
+        content: `📋 复用缓存: ${stage.label || stage.name} ✅`,
+      });
+      // 如果有缓存的内容快照，直接输出
+      if (cached.contentSnapshot) {
+        this._emit('content', cached.contentSnapshot);
+      }
+      delete ctx[cacheKey]; // 清理临时标记
+      return cached.result;
     }
 
     this._emit('status', {
@@ -115,12 +133,23 @@ class PipelineEngine {
     });
     logger.info(`Pipeline: start "${stage.name}"`);
 
+    let contentSnapshot = '';
     try {
-      return await stage.execute(ctx, {
+      const result = await stage.execute(ctx, {
         emitStatus: (s) => this._emit('status', { stage: stage.name, ...s }),
-        emitContent: (c) => this._emit('content', c),
+        emitContent: (c) => {
+          contentSnapshot += c; // 捕获阶段内容用于快照
+          this._emit('content', c);
+        },
         isAborted: () => this.aborted,
       });
+
+      // 💾 保存断点（持久化到 DB）
+      if (result && this.options.onCheckpoint) {
+        this.options.onCheckpoint(stage.name, result, contentSnapshot);
+      }
+
+      return result;
     } catch (err) {
       logger.error(`Pipeline stage "${stage.name}" failed: ${err.message}`);
       this._emit('status', {

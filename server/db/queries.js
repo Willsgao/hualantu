@@ -249,6 +249,68 @@ function getFeedbackStats() {
   return stats;
 }
 
+// ─── Pipeline Checkpoints (中间产物持久化) ─────────────────
+
+function saveCheckpoint(sessionId, stageName, result, contentSnapshot) {
+  // 只保存可 JSON 序列化的字段
+  const safe = {};
+  for (const [k, v] of Object.entries(result || {})) {
+    // 跳过函数、Buffer、Stream 等不可序列化的值
+    if (typeof v === 'function' || (v && typeof v === 'object' && v.constructor?.name === 'Buffer')) continue;
+    try {
+      JSON.stringify(v); // 测试可序列化
+      safe[k] = v;
+    } catch { /* skip unserializable */ }
+  }
+
+  getDb().prepare(
+    `INSERT OR REPLACE INTO pipeline_checkpoints
+     (session_id, stage_name, result_json, content_snapshot, expires_at)
+     VALUES (?, ?, ?, ?, ?)`
+  ).run(
+    sessionId,
+    stageName,
+    JSON.stringify(safe),
+    contentSnapshot || null,
+    new Date(Date.now() + 30 * 60 * 1000).toISOString() // 30 分钟过期
+  );
+}
+
+function getCheckpoint(sessionId, stageName) {
+  const row = getDb().prepare(
+    `SELECT * FROM pipeline_checkpoints
+     WHERE session_id = ? AND stage_name = ?
+       AND (expires_at IS NULL OR expires_at > datetime('now','localtime'))`
+  ).get(sessionId, stageName);
+
+  if (!row) return null;
+  return {
+    stageName: row.stage_name,
+    result: JSON.parse(row.result_json),
+    contentSnapshot: row.content_snapshot,
+    createdAt: row.created_at,
+  };
+}
+
+function getSessionCheckpoints(sessionId) {
+  const rows = getDb().prepare(
+    `SELECT stage_name, result_json, content_snapshot, created_at FROM pipeline_checkpoints
+     WHERE session_id = ? AND (expires_at IS NULL OR expires_at > datetime('now','localtime'))
+     ORDER BY created_at ASC`
+  ).all(sessionId);
+
+  return rows.map(r => ({
+    stageName: r.stage_name,
+    result: JSON.parse(r.result_json),
+    contentSnapshot: r.content_snapshot,
+    createdAt: r.created_at,
+  }));
+}
+
+function clearSessionCheckpoints(sessionId) {
+  getDb().prepare('DELETE FROM pipeline_checkpoints WHERE session_id = ?').run(sessionId);
+}
+
 module.exports = {
   getDb,
   createSession,
@@ -270,4 +332,8 @@ module.exports = {
   getAllConfig,
   saveFeedback,
   getFeedbackStats,
+  saveCheckpoint,
+  getCheckpoint,
+  getSessionCheckpoints,
+  clearSessionCheckpoints,
 };

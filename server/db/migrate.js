@@ -28,10 +28,36 @@ function migrate() {
       db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
       console.log(`  ➕ Added column ${table}.${col}`);
     } catch (e) {
-      // 列已存在时忽略
       if (!e.message.includes('duplicate column')) {
         console.warn(`  ⚠️  Migration warning for ${table}.${col}: ${e.message}`);
       }
+    }
+  }
+
+  // ─── 新表兼容性迁移 ───
+  const newTables = [
+    `CREATE TABLE IF NOT EXISTS pipeline_checkpoints (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id  TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+      stage_name  TEXT NOT NULL,
+      result_json TEXT NOT NULL,
+      content_snapshot TEXT,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+      expires_at  TEXT,
+      UNIQUE(session_id, stage_name)
+    )`,
+    `CREATE TABLE IF NOT EXISTS feedback (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id  TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+      rating      TEXT NOT NULL,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    )`,
+  ];
+  for (const sql of newTables) {
+    try {
+      db.exec(sql);
+    } catch (e) {
+      console.warn(`  ⚠️  Migration: ${e.message}`);
     }
   }
 

@@ -13,6 +13,7 @@ const { setupSSE } = require('../utils/sse');
 const {
   createSession, addMessage, getSession, getSessionMessages,
   updateSessionTitle, saveBlueprint, matchBlueprints,
+  saveCheckpoint, getSessionCheckpoints,
 } = require('../db/queries');
 const PipelineEngine = require('../engine/pipeline');
 const { diagnoseRequirements, confirmRequirements, analyzeRequirement } = require('../engine/stages/requirement');
@@ -244,6 +245,8 @@ router.post('/:sessionId/generate', async (req, res) => {
   };
 
   try {
+    // 🔑 断点续传：加载历史缓存
+    const cachedCheckpoints = getSessionCheckpoints(sessionId);
     const ctx = {
       sessionId,
       message: userMsg ? userMsg.content : '',
@@ -251,10 +254,16 @@ router.post('/:sessionId/generate', async (req, res) => {
       requirementAnalysis: allAssistant,
       title: session.title,
       searchKeywords: extractKeywords(allAssistant),
-      // 技术偏好：用于排序权重，不作为过滤条件
       techPreferences: effectivePrefs,
       isAnalyzed: true,
     };
+    // 将缓存的阶段结果注入上下文（_checkpoint_ 前缀会被 Pipeline 识别）
+    for (const cp of cachedCheckpoints) {
+      ctx[`_checkpoint_${cp.stageName}`] = { result: cp.result, contentSnapshot: cp.contentSnapshot };
+    }
+    if (cachedCheckpoints.length > 0) {
+      logger.info(`[Generate] Loaded ${cachedCheckpoints.length} cached checkpoints for session ${sessionId}`);
+    }
 
     const pipeline = new PipelineEngine(
       [
@@ -298,7 +307,12 @@ router.post('/:sessionId/generate', async (req, res) => {
           condition: (c) => !c.reuseRecommended,
         },
       ],
-      { onProgress, onContent }
+      { onProgress, onContent,
+        // 💾 断点持久化回调：每个阶段完成后自动保存到 DB
+        onCheckpoint: (stageName, result, contentSnapshot) => {
+          saveCheckpoint(sessionId, stageName, result, contentSnapshot);
+        },
+      }
     );
 
     Object.assign(pipeline.context, ctx);
