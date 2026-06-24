@@ -77,14 +77,13 @@ async function searchProjects(ctx, { emitContent, emitStatus }) {
   }
   emitContent('\n');
 
-  // LLM 评估 Top 3 的适配度
-  emitStatus({ content: '正在评估项目适配度...' });
+  // 📊 确定性评估替代 LLM 调用（减少 Token 消耗，提高稳定性）
+  emitStatus({ content: '正在评估项目适配度（确定性分析）...' });
 
   try {
     const top3 = topRepos.slice(0, 3);
-    const evaluation = await evaluateProjectsWithLLM(top3, message, constraints);
+    const evaluation = evaluateProjectsDeterministic(top3, message, ctx.techPreferences || []);
 
-    // 判断是否有可复用项目（适配度 ≥ 80%）
     const reusable = evaluation.filter(e => e.fitness >= 80);
 
     if (reusable.length > 0) {
@@ -121,86 +120,87 @@ async function searchProjects(ctx, { emitContent, emitStatus }) {
 }
 
 /**
- * LLM 评估项目适配度
+ * 🧬 确定性项目评估（借鉴 Understand-Anything 确定性解析理念）
+ * 完全基于规则打分，零 LLM 调用，响应即时且稳定
  */
-async function evaluateProjectsWithLLM(projects, userMessage, constraints) {
-  const { createProvider } = require('../../llm/provider');
-  const llm = createProvider();
+function evaluateProjectsDeterministic(projects, userMessage, techPrefs = []) {
+  const userWords = extractMeaningfulWords(userMessage);
 
-  const projectsDesc = projects.map((p, i) =>
-    `${i + 1}. ${p.fullName} (⭐${p.stars})
-   - 描述: ${p.description || '无'}
-   - 语言: ${p.language || '未知'}
-   - License: ${p.license}
-   - 最近更新: ${p.updatedAt}`
-  ).join('\n\n');
+  return projects.map((p) => {
+    const desc = (p.description || '').toLowerCase();
+    const topics = (p.topics || []).map(t => t.toLowerCase()).join(' ');
+    const lang = (p.language || '').toLowerCase();
+    const fullText = `${desc} ${topics} ${lang} ${p.fullName.toLowerCase()}`;
 
-  const constraintsDesc = constraints
-    ? Object.entries(constraints).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`).join('\n')
-    : '无特殊约束';
+    let keywordScore = 0;
+    for (const word of userWords) {
+      if (fullText.includes(word)) keywordScore += word.length > 3 ? 7 : 4;
+    }
+    keywordScore = Math.min(35, keywordScore);
 
-  const systemPrompt = `你是一个技术评估专家。请评估以下开源项目是否满足用户需求。
+    const stars = p.stars || 0;
+    let starScore = stars > 10000 ? 25 : stars > 5000 ? 22 : stars > 1000 ? 18 : stars > 500 ? 15 : stars > 100 ? 12 : stars > 50 ? 8 : 4;
 
-对每个项目给出：
-- fitness（适配度 0-100）：该项目多大程度上可以直接满足用户需求
-- reason：简短推荐理由
-- adaptation：如果需要改造，给出改造建议
+    const prefBoost = computePrefBoost(p, techPrefs);
+    const prefScore = Math.round(prefBoost * 25);
 
-输出严格的 JSON 数组格式，不要有其他文字：
-[{"name": "项目名", "fitness": 85, "reason": "...", "adaptation": "..."}]`;
+    const lic = (p.license || '').toUpperCase();
+    let licenseScore = 10;
+    if (lic.includes('GPL') && !lic.includes('LGPL')) licenseScore = 3;
+    else if (lic.includes('AGPL')) licenseScore = 1;
+    else if (lic.includes('BUSL')) licenseScore = 4;
+    else if (!lic || lic === 'UNKNOWN') licenseScore = 6;
 
-  const result = await llm.chatJSON([
-    { role: 'system', content: systemPrompt },
-    {
-      role: 'user',
-      content: `用户需求：${userMessage}\n\n约束：${constraintsDesc}\n\n候选项目：\n${projectsDesc}`,
-    },
-  ], { temperature: 0.3 });
+    let activityScore = 0;
+    if (p.updatedAt) {
+      const daysAgo = (Date.now() - new Date(p.updatedAt).getTime()) / 86400000;
+      activityScore = daysAgo < 30 ? 5 : daysAgo < 90 ? 4 : daysAgo < 180 ? 3 : daysAgo < 365 ? 2 : 1;
+    }
 
-  if (result.parseError) {
-    logger.warn('LLM evaluation returned unparseable JSON, using heuristic scoring');
-    return projects.map(p => ({
+    const fitness = Math.min(100, keywordScore + starScore + prefScore + licenseScore + activityScore);
+
+    const reasonParts = [];
+    if (keywordScore >= 20) reasonParts.push('与需求关键词高度匹配');
+    else if (keywordScore >= 10) reasonParts.push('与需求部分匹配');
+    if (stars > 1000) reasonParts.push(`高活跃度(⭐${stars})`);
+    if (prefScore >= 15) reasonParts.push('与技术偏好吻合');
+    if (licenseScore <= 4) reasonParts.push('License需注意');
+
+    return {
       name: p.fullName,
       url: p.url,
-      fitness: Math.min(60 + Math.floor(p.stars / 1000), 85),
-      reason: `Stars: ${p.stars}, Updated: ${p.updatedAt}`,
-      adaptation: '需进一步评估',
-    }));
-  }
-
-  return Array.isArray(result) ? result.map(r => ({
-    ...r,
-    url: projects.find(p => p.fullName === r.name)?.url || '',
-  })) : [];
+      fitness,
+      reason: reasonParts.length > 0 ? reasonParts.join('，') : `综合评分${fitness}分`,
+      adaptation: fitness >= 80 ? '可直接复用或轻微定制' : fitness >= 60 ? '需中等程度改造适配' : '差异较大，仅作参考',
+    };
+  }).sort((a, b) => b.fitness - a.fitness);
 }
 
-/**
- * 计算项目与技术偏好的匹配加分（0-1）
- * 仅用于排序加权，不是过滤条件
- */
+/** 提取有意义关键词（过滤停用词） */
+function extractMeaningfulWords(text) {
+  if (!text) return [];
+  const stop = new Set(['the','and','for','that','this','with','from','have','will','your','what','when','where','which','would','could','should','about','need','want','like','make','just','also','very','much','many','一个','这个','那个','什么','怎么','为什么','可以','需要','能够','应该','不要','已经','没有','不是','就是','还是','或者','这个','这些','那些','很多','每个','所有']);
+  const words = new Set();
+  (text.toLowerCase().match(/[a-z]{3,}/g) || []).forEach(w => { if (!stop.has(w)) words.add(w); });
+  (text.toLowerCase().match(/[\u4e00-\u9fff]{2,4}/g) || []).forEach(w => { if (!stop.has(w)) words.add(w); });
+  return [...words].slice(0, 12);
+}
+
+/** 计算技术偏好匹配分 */
 function computePrefBoost(repo, techPrefs) {
   let score = 0;
   if (!techPrefs || techPrefs.length === 0) return 0;
-
-  const lang = (repo.language || '').toLowerCase();
-  const topics = (repo.topics || []).map((t) => t.toLowerCase()).join(' ');
-  const desc = (repo.description || '').toLowerCase();
-  const fullText = `${lang} ${topics} ${desc}`;
-
+  const fullText = `${(repo.language||'').toLowerCase()} ${(repo.topics||[]).map(t=>t.toLowerCase()).join(' ')} ${(repo.description||'').toLowerCase()}`;
   for (const pref of techPrefs) {
-    const labels = (pref.options || []).map((o) => o.label.toLowerCase());
-    for (const label of labels) {
-      // 检查项目语言、主题、描述是否匹配偏好
-      const terms = label.toLowerCase().split(/[\s\+\/]+/);
-      const matched = terms.some((term) => fullText.includes(term) && term.length > 2);
-      if (matched) {
+    for (const opt of (pref.options || [])) {
+      const terms = (opt.label || '').toLowerCase().split(/[\s\+\/]+/);
+      if (terms.some(t => fullText.includes(t) && t.length > 2)) {
         score += pref.importance === 'critical' ? 0.35 : pref.importance === 'high' ? 0.2 : 0.1;
-        break; // 一个偏好只加一次
+        break;
       }
     }
   }
-
   return Math.min(1, score);
 }
 
-module.exports = { searchProjects };
+module.exports = { searchProjects, evaluateProjectsDeterministic, extractMeaningfulWords };

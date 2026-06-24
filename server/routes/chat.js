@@ -21,6 +21,7 @@ const { breakDownModules } = require('../engine/stages/module-break');
 const { selectPackages } = require('../engine/stages/package-select');
 const { composeBlueprint } = require('../engine/stages/blueprint');
 const { optimizeBlueprint } = require('../engine/stages/optimize');
+const { reviewBlueprint } = require('../engine/stages/review');
 const TokenTracker = require('../engine/utils/token-tracker');
 
 const router = Router();
@@ -257,32 +258,44 @@ router.post('/:sessionId/generate', async (req, res) => {
 
     const pipeline = new PipelineEngine(
       [
+        // 🔀 并行组：项目搜索 + 模块拆分 同时进行（互不依赖）
         {
-          name: 'project-search',
-          label: '搜索开源项目（不限制技术栈）',
-          execute: searchProjects,
+          name: 'parallel-search-break',
+          label: '并行分析（搜索 + 拆分）',
+          parallel: true,
+          stages: [
+            {
+              name: 'project-search',
+              label: '搜索开源项目',
+              execute: searchProjects,
+            },
+            {
+              name: 'module-break',
+              label: '模块拆分',
+              execute: breakDownModules,
+            },
+          ],
         },
-        {
-          name: 'decision',
-          label: '决策分支',
-          condition: (c) => !c.reuseRecommended,
-          execute: async () => ({}),
-          next: (c) => (c.reuseRecommended ? 4 : undefined),
-        },
-        {
-          name: 'module-break',
-          label: '模块拆分',
-          execute: breakDownModules,
-        },
+        // 📦 选包（依赖项目搜索结果 + 模块列表）
         {
           name: 'package-select',
-          label: '包选型（偏好优先排序）',
+          label: '包选型',
+          condition: (c) => !c.reuseRecommended,
           execute: selectPackages,
         },
+        // 📐 蓝图合成
         {
           name: 'blueprint',
           label: '蓝图合成',
           execute: composeBlueprint,
+        },
+        // 🔍 自动审查（借鉴 Understand-Anything 的 graph-reviewer）
+        {
+          name: 'review',
+          label: '蓝图审查',
+          execute: reviewBlueprint,
+          // 只在未复用项目时审查（复用项目已有答案）
+          condition: (c) => !c.reuseRecommended,
         },
       ],
       { onProgress, onContent }
