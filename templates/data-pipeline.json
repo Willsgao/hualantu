@@ -1,0 +1,15 @@
+{
+  "id": "data-pipeline",
+  "icon": "📡",
+  "title": "数据管道",
+  "description": "ETL 数据处理管道，支持多源数据汇聚、清洗、转换和加载",
+  "message": "构建一个可配置的 ETL 数据管道平台：\n1. 支持多种数据源连接（MySQL、PostgreSQL、MongoDB、REST API、CSV/S3）\n2. 可视化 Pipeline 编排（拖拽式 DAG 编辑器）\n3. 数据清洗与转换（内置常用算子 + 自定义脚本）\n4. 增量同步与全量同步策略\n5. 任务调度（Cron + 依赖触发）\n6. 执行监控与告警",
+  "constraints": {
+    "techPreference": "fullstack",
+    "language": "python",
+    "timeline": "mvp",
+    "teamSize": "2-3",
+    "platform": "web",
+    "budget": "low"
+  }
+}

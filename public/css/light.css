@@ -1,0 +1,31 @@
+/* ── 画蓝图 · 浅色主题 ── */
+
+[data-theme="light"] {
+  --bg:         #ffffff;
+  --card:       #f6f8fa;
+  --output-bg:  #ffffff;
+  --border:     #d0d7de;
+  --hover:      #f3f4f6;
+  --active:     #ddf4ff;
+  --text:       #1f2328;
+  --text-dim:   #656d76;
+  --accent:     #0969da;
+  --accent-bg:  rgba(9, 105, 218, 0.08);
+  --accent-glow:rgba(9, 105, 218, 0.2);
+
+  background: var(--bg);
+  color: var(--text);
+}
+
+[data-theme="light"] .markdown-body h2 {
+  border-bottom: 1px solid #d0d7de;
+}
+
+[data-theme="light"] .markdown-body code {
+  background: rgba(175, 184, 193, 0.2);
+}
+
+[data-theme="light"] .markdown-body pre {
+  background: #f6f8fa;
+  border: 1px solid #d0d7de;
+}

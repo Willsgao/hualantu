@@ -1,0 +1,70 @@
+/* ── 画蓝图 · 深色主题 (GitHub Dark 风格) ── */
+
+[data-theme="dark"] {
+  --bg:         #0d1117;
+  --card:       #161b22;
+  --output-bg:  #0d1117;
+  --border:     #30363d;
+  --hover:      #1c2129;
+  --active:     #1c2843;
+  --text:       #e6edf3;
+  --text-dim:   #6e7681;
+  --accent:     #58a6ff;
+  --accent-bg:  rgba(88, 166, 255, 0.1);
+  --accent-glow:rgba(88, 166, 255, 0.25);
+
+  background: var(--bg);
+  color: var(--text);
+}
+
+[data-theme="dark"] .goal-input,
+[data-theme="dark"] .constraint-notes textarea {
+  background: #0d1117;
+}
+
+[data-theme="dark"] .topbar-btn {
+  background: #21262d;
+}
+
+[data-theme="dark"] .submit-btn {
+  background: linear-gradient(135deg, #238636, #8957e5);
+}
+
+/* Markdown 渲染样式 */
+[data-theme="dark"] .markdown-body h1,
+[data-theme="dark"] .markdown-body h2,
+[data-theme="dark"] .markdown-body h3 {
+  color: #f0f6fc;
+}
+
+[data-theme="dark"] .markdown-body h2 {
+  border-bottom: 1px solid #30363d;
+}
+
+[data-theme="dark"] .markdown-body code {
+  background: rgba(158, 167, 179, 0.15);
+  color: #f0f6fc;
+}
+
+[data-theme="dark"] .markdown-body pre {
+  background: #161b22;
+  border: 1px solid #30363d;
+}
+
+[data-theme="dark"] .markdown-body blockquote {
+  border-left-color: #30363d;
+  color: #8b949e;
+}
+
+[data-theme="dark"] .markdown-body table th,
+[data-theme="dark"] .markdown-body table td {
+  border-color: #30363d;
+}
+
+[data-theme="dark"] .markdown-body table th {
+  background: #161b22;
+}
+
+[data-theme="dark"] .markdown-body a {
+  color: #58a6ff;
+}

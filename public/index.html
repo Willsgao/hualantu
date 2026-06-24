@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>画蓝图 · Hualantu</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/dark.css">
+  <!-- highlight.js CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <!-- Mermaid.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head>
+<body>
+
+<!-- ────────── TopBar ────────── -->
+<header class="topbar">
+  <div class="topbar-left">
+    <span class="brand">✏️ 画蓝图</span>
+    <span class="brand-sub">Hualantu</span>
+    <span class="session-title" id="sessionTitle">新蓝图</span>
+  </div>
+  <div class="topbar-center">
+    <span class="status-badge" id="statusBadge">
+      <span class="status-dot offline"></span>
+      <span>离线</span>
+    </span>
+    <span class="token-badge" id="tokenBadge" title="预估 Token 消耗" style="display:none">
+      📊 <span id="tokenCount">0</span> tokens
+    </span>
+  </div>
+  <div class="topbar-right">
+    <button class="topbar-btn" id="btnTemplate" title="模板库">📋 模板</button>
+    <button class="topbar-btn" id="btnSettings" title="LLM 配置">⚙️ 设置</button>
+    <button class="topbar-btn" id="btnExport" title="导出 Markdown" disabled>💾 导出</button>
+    <button class="topbar-btn" id="btnCopy" title="复制全部" disabled>📄 复制</button>
+    <button class="topbar-btn" id="btnNew" title="新建会话">＋ 新建</button>
+  </div>
+</header>
+
+<!-- ────────── Main Layout ────────── -->
+<div class="main-container">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span>💬 历史会话</span>
+    </div>
+    <div class="session-list" id="sessionList">
+      <div class="sidebar-empty">暂无历史会话</div>
+    </div>
+  </aside>
+
+  <!-- Content Area -->
+  <div class="content-area">
+
+    <!-- Input Panel -->
+    <div class="input-panel" id="inputPanel">
+      <div class="input-panel-inner">
+        <label class="input-label" for="projectGoal">🎯 项目目标</label>
+        <textarea
+          id="projectGoal"
+          class="goal-input"
+          placeholder="描述你想做的项目，越具体越好&#10;&#10;例如：做一个支持多人实时协作的在线白板应用，用户可以同时在一个画布上绘图、添加便签..."
+          rows="6"
+          maxlength="5000"
+        ></textarea>
+        <div class="char-count">
+          <span id="charCount">0</span>/5000
+        </div>
+
+        <!-- Advanced Options -->
+        <details class="advanced-options" id="advancedOptions">
+          <summary>⚙️ 高级选项（技术约束配置）</summary>
+          <div class="constraints-grid">
+            <div class="constraint-group">
+              <label>技术栈偏好</label>
+              <div class="tag-group" data-constraint="techPreference">
+                <span class="tag" data-value="fullstack">全栈</span>
+                <span class="tag" data-value="frontend">前端为主</span>
+                <span class="tag" data-value="backend">后端为主</span>
+                <span class="tag" data-value="mobile">移动端</span>
+                <span class="tag" data-value="ai">AI/ML</span>
+                <span class="tag" data-value="cloud">云原生</span>
+              </div>
+            </div>
+            <div class="constraint-group">
+              <label>编程语言</label>
+              <div class="tag-group" data-constraint="language">
+                <span class="tag" data-value="typescript">TypeScript</span>
+                <span class="tag" data-value="python">Python</span>
+                <span class="tag" data-value="go">Go</span>
+                <span class="tag" data-value="java">Java</span>
+                <span class="tag" data-value="rust">Rust</span>
+              </div>
+            </div>
+            <div class="constraint-group">
+              <label>开发周期</label>
+              <div class="tag-group" data-constraint="timeline">
+                <span class="tag" data-value="prototype">1-2周原型</span>
+                <span class="tag" data-value="mvp">1-2月MVP</span>
+                <span class="tag" data-value="full">3-6月完整版</span>
+                <span class="tag" data-value="enterprise">6月以上</span>
+              </div>
+            </div>
+            <div class="constraint-group">
+              <label>团队规模</label>
+              <div class="tag-group" data-constraint="teamSize">
+                <span class="tag" data-value="solo">个人</span>
+                <span class="tag" data-value="2-3">2-3人</span>
+                <span class="tag" data-value="4-8">4-8人</span>
+                <span class="tag" data-value="10+">10+人</span>
+              </div>
+            </div>
+            <div class="constraint-group">
+              <label>目标平台</label>
+              <div class="tag-group" data-constraint="platform">
+                <span class="tag" data-value="web">Web</span>
+                <span class="tag" data-value="mobile">移动端</span>
+                <span class="tag" data-value="desktop">桌面</span>
+                <span class="tag" data-value="cli">CLI</span>
+              </div>
+            </div>
+            <div class="constraint-group">
+              <label>预算</label>
+              <div class="tag-group" data-constraint="budget">
+                <span class="tag" data-value="zero">零预算</span>
+                <span class="tag" data-value="low">低成本</span>
+                <span class="tag" data-value="medium">中等</span>
+                <span class="tag" data-value="high">充足</span>
+              </div>
+            </div>
+          </div>
+          <div class="constraint-notes">
+            <label for="extraNotes">补充说明</label>
+            <textarea id="extraNotes" rows="2" placeholder="其他需要说明的技术约束..." maxlength="1000"></textarea>
+          </div>
+        </details>
+
+        <!-- Quick Templates -->
+        <div class="quick-templates" id="quickTemplates">
+          <span class="qt-label">快速模板：</span>
+          <span class="qt-chip" data-template="collab-whiteboard">🖊️ 协作白板</span>
+          <span class="qt-chip" data-template="log-platform">📊 日志平台</span>
+          <span class="qt-chip" data-template="microservice-auth">🔐 微服务认证</span>
+          <span class="qt-chip" data-template="ai-chatbot">🤖 AI客服</span>
+          <span class="qt-chip" data-template="data-pipeline">📡 数据管道</span>
+        </div>
+
+        <!-- Submit -->
+        <button class="submit-btn" id="btnSubmit" type="button">
+          <span class="btn-icon">🚀</span>
+          <span class="btn-text">分析需求</span>
+          <span class="btn-hint">Ctrl + Enter 提交 · Shift 跳过诊断</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Output Panel -->
+    <div class="output-panel" id="outputPanel">
+      <div class="output-empty" id="outputEmpty">
+        <div class="empty-icon">📝</div>
+        <div class="empty-text">等待输入项目目标</div>
+        <div class="empty-hint">在左侧描述你的项目需求，我会帮你生成完整的技术蓝图</div>
+      </div>
+      <div class="output-content markdown-body" id="outputContent"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ────────── Settings Modal ────────── -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-card settings-card">
+    <div class="modal-header">
+      <h3>⚙️ LLM 配置</h3>
+      <button class="modal-close" id="settingsClose">✕</button>
+    </div>
+    <div class="modal-body settings-body">
+      <!-- Provider -->
+      <div class="settings-field">
+        <label>Provider</label>
+        <select id="cfgProvider">
+          <option value="ollama">Ollama (本地 · 免费)</option>
+          <option value="deepseek">DeepSeek (国产 · 便宜)</option>
+          <option value="openai">OpenAI</option>
+        </select>
+      </div>
+
+      <!-- Base URL -->
+      <div class="settings-field">
+        <label>API Base URL</label>
+        <input type="text" id="cfgBaseUrl" placeholder="http://localhost:11434/v1">
+        <span class="settings-hint" id="hintBaseUrl"></span>
+      </div>
+
+      <!-- Model -->
+      <div class="settings-field">
+        <label>Model</label>
+        <input type="text" id="cfgModel" placeholder="qwen2.5:7b">
+      </div>
+
+      <!-- API Key -->
+      <div class="settings-field">
+        <label>API Key <small>(Ollama 无需填写)</small></label>
+        <input type="password" id="cfgApiKey" placeholder="sk-...">
+      </div>
+
+      <!-- Actions -->
+      <div class="settings-actions">
+        <button class="settings-btn secondary" id="btnTestLLM">🔌 测试连接</button>
+        <button class="settings-btn primary" id="btnSaveSettings">💾 保存配置</button>
+      </div>
+
+      <div class="settings-test-result" id="testResult"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────── Template Modal ────────── -->
+<div class="modal-overlay" id="templateModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>📋 模板库</h3>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="templateGrid">
+      <div class="template-loading">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────── Toast Container ────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/mermaid-renderer.js"></script>
+<script src="js/session.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

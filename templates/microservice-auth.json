@@ -1,0 +1,15 @@
+{
+  "id": "microservice-auth",
+  "icon": "🔐",
+  "title": "微服务认证系统",
+  "description": "微服务架构下的统一认证与授权中心",
+  "message": "设计一个微服务架构下的统一认证与授权系统：\n1. 支持多种认证方式（JWT、OAuth2.0、SAML）\n2. 单点登录（SSO）跨服务共享认证状态\n3. 基于 RBAC + ABAC 的细粒度权限控制\n4. API 网关层统一鉴权\n5. 用户管理与角色管理后台\n6. 审计日志（谁在什么时候做了什么操作）\n7. 支持水平扩展（无状态设计）",
+  "constraints": {
+    "techPreference": "backend",
+    "language": "go",
+    "timeline": "mvp",
+    "teamSize": "4-8",
+    "platform": "web",
+    "budget": "medium"
+  }
+}

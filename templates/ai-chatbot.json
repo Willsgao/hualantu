@@ -1,0 +1,15 @@
+{
+  "id": "ai-chatbot",
+  "icon": "🤖",
+  "title": "LLM+RAG 智能客服",
+  "description": "基于大语言模型和知识库的智能客服系统",
+  "message": "开发一个基于 LLM + RAG 的智能客服系统：\n1. 知识库管理（文档上传、自动分块、向量化存储）\n2. 多轮对话（上下文记忆、意图识别）\n3. 检索增强生成（RAG）提升回答准确性\n4. 人工客服无缝接管\n5. 对话分析与统计（热点问题、满意度）\n6. 支持 Web 嵌入组件和 API 接入",
+  "constraints": {
+    "techPreference": "ai",
+    "language": "python",
+    "timeline": "mvp",
+    "teamSize": "2-3",
+    "platform": "web",
+    "budget": "low"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "hualantu",
+  "version": "0.1.0",
+  "description": "画蓝图 - 需求驱动的技术蓝图生成平台",
+  "main": "index.js",
+  "scripts": {
+    "start": "node --max-old-space-size=4096 index.js",
+    "dev": "node --max-old-space-size=4096 --watch index.js",
+    "migrate": "node db/migrate.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "uuid": "^10.0.0"
+  },
+  "devDependencies": {},
+  "keywords": ["tech-stack", "blueprint", "architecture", "planning"],
+  "license": "MIT"
+}

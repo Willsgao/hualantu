@@ -1,0 +1,15 @@
+{
+  "id": "log-platform",
+  "icon": "📊",
+  "title": "日志采集分析平台",
+  "description": "高性能日志采集、存储、检索和可视化分析平台",
+  "message": "构建一个高性能的日志采集与分析平台：\n1. 支持多种日志源（应用日志、系统日志、容器日志）\n2. 实时采集与流式处理（支持 10000+ QPS）\n3. 全文检索（支持复杂查询语法）\n4. 可视化仪表盘（日志趋势、错误率、告警统计）\n5. 智能告警（基于规则 + ML 异常检测）\n6. 日志保留策略（热/温/冷分层存储）",
+  "constraints": {
+    "techPreference": "backend",
+    "language": "go",
+    "timeline": "mvp",
+    "teamSize": "2-3",
+    "platform": "web",
+    "budget": "low"
+  }
+}

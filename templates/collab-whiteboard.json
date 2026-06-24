@@ -1,0 +1,15 @@
+{
+  "id": "collab-whiteboard",
+  "icon": "🖊️",
+  "title": "实时协作白板",
+  "description": "多人实时在线白板，支持绘图、便签、形状等协作功能",
+  "message": "做一个支持多人实时协作的在线白板应用。用户可以同时在一个无限画布上：\n1. 自由绘图（画笔、形状、文本）\n2. 添加便签和评论\n3. 上传图片和文件\n4. 支持撤销/重做\n5. 导出为图片或PDF\n6. 实时看到其他协作者的光标和操作\n\n需要支持至少 50 人同时协作，延迟低于 200ms。",
+  "constraints": {
+    "techPreference": "frontend",
+    "language": "typescript",
+    "timeline": "mvp",
+    "teamSize": "2-3",
+    "platform": "web",
+    "budget": "low"
+  }
+}
